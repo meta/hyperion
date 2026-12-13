@@ -12,6 +12,17 @@ const repositoryRoot = path.resolve(__dirname, '..');
 const rootPackage = require(path.join(repositoryRoot, 'package.json'));
 const scriptName = process.argv[2];
 const forwardedArguments = process.argv.slice(3);
+// Windows cannot spawn npm.cmd directly. Keep forwarded arguments out of a shell.
+const isWindows = process.platform === 'win32';
+const npmCli =
+  process.env.npm_execpath ??
+  path.join(
+    path.dirname(process.execPath),
+    'node_modules',
+    'npm',
+    'bin',
+    'npm-cli.js'
+  );
 const workspaceEnvironment = { ...process.env };
 for (const key of Object.keys(workspaceEnvironment)) {
   if (key.toLowerCase().startsWith('npm_')) delete workspaceEnvironment[key];
@@ -30,8 +41,9 @@ if (scriptName == null) {
     if (manifest.scripts?.[scriptName] == null) continue;
 
     const result = spawnSync(
-      process.platform === 'win32' ? 'npm.cmd' : 'npm',
+      isWindows ? process.execPath : 'npm',
       [
+        ...(isWindows ? [npmCli] : []),
         'run',
         scriptName,
         ...(forwardedArguments.length === 0
@@ -55,7 +67,9 @@ if (scriptName == null) {
       const name = manifest.name ?? workspace;
       failures.push(name);
       process.stderr.write(
-        `Workspace ${scriptName} failed: ${name} (${String(result.status)})\n`
+        `Workspace ${scriptName} failed: ${name} (${
+          result.error?.message ?? result.signal ?? result.status
+        })\n`
       );
     }
   }
