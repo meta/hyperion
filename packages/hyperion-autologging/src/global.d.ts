@@ -8,6 +8,7 @@ interface GlobalFlags {
   preciseTriggerFlowlet?: boolean;
   optimizeInteractibiltyCheck?: boolean;
   deferInteractabilityCheck?: boolean;
+  skipRegistrationInteractabilityCheck?: boolean;
   enableDynamicChildTracking?: boolean;
   enableSurfaceDataGC?: boolean;
 }

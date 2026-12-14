@@ -150,7 +150,9 @@ let ignoreInteractiveElement: (node: Element) => boolean = node => {
    */
   function ignoreInteractiveElementCore(node: Element): boolean {
     return node.tagName === 'BODY' || node.tagName === 'HTML' || node.tagName === 'LABEL' ||
-      (node.clientHeight === window.innerHeight && node.clientWidth === window.innerWidth);
+      (getFlags()?.skipRegistrationInteractabilityCheck
+        ? node.clientHeight >= window.innerHeight && node.clientWidth >= window.innerWidth
+        : node.clientHeight === window.innerHeight && node.clientWidth === window.innerWidth);
   }
 
   const IgnoreInteractivity = `ignoreInteractivity`;
@@ -275,7 +277,33 @@ let installHandlers = () => {
     });
   }
 
-  const markInteractableImpl = getFlags()?.deferInteractabilityCheck ? markInteractableDeferred : markInteractable;
+  /**
+   * Behind skipRegistrationInteractabilityCheck, listener registration applies only the
+   * layout-free half of ignoreInteractiveElement (the BODY/HTML/LABEL tag test) and never
+   * reads clientHeight/clientWidth, so addEventListener no longer forces a synchronous
+   * style/layout pass. getInteractable still applies the full ignoreInteractiveElement
+   * (including the viewport-size test) to every candidate at event time, so containers
+   * that fill the viewport are still never credited with an interaction.
+   */
+  function isStaticallyIgnoredElement(element: Element): boolean {
+    const tagName = element.tagName;
+    return tagName === 'BODY' || tagName === 'HTML' || tagName === 'LABEL';
+  }
+  function markInteractableWithoutLayout(element: Element, event: string): void {
+    if (isStaticallyIgnoredElement(element)) {
+      return;
+    }
+    const current = element.getAttribute(EventHandlerTrackerAttribute);
+    const next = addEventNameToList(event, current);
+    if (next !== current) {
+      element.setAttribute(EventHandlerTrackerAttribute, next);
+    }
+  }
+  const markInteractableImpl = getFlags()?.skipRegistrationInteractabilityCheck
+    ? markInteractableWithoutLayout
+    : getFlags()?.deferInteractabilityCheck
+      ? markInteractableDeferred
+      : markInteractable;
 
   IEventTarget.addEventListener.onBeforeCallObserverAdd(function (
     this: EventTarget,
