@@ -10,7 +10,10 @@ const _eventIndex = new SessionPersistentData<number>(
   "alcei",
   () => -1,
   v => '' + v,
-  v => parseInt(v) || -1
+  (v) => {
+    const index = parseInt(v);
+    return Number.isNaN(index) ? -1 : index;
+  }
 );
 
 /**
