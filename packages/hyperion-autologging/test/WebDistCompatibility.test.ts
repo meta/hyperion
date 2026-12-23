@@ -68,8 +68,20 @@ describe('web distribution compatibility contract', () => {
       'utf8'
     );
 
+    const surfaceExports = code.match(
+      /export \{([^}]+)\} from 'hyperionAutoLoggingSurface';/
+    );
+    expect(surfaceExports?.[1].split(',').map(name => name.trim()).sort()).toEqual([
+      'ALSurfaceChannel',
+      'ALSurfaceData',
+      'ALSurfaceUtils',
+      'SURFACE_SEPARATOR',
+      'Surface',
+      'useALSurfaceContext',
+    ]);
     expect(getImports(code)).toEqual([
-      'hyperionAutoLoggingSurface',
+      'hyperionAutoLoggingSurface', // import
+      'hyperionAutoLoggingSurface', // re-export
       'hyperionChannel',
       'hyperionCore',
       'hyperionDOM',
