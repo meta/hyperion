@@ -5,6 +5,7 @@
 'use strict';
 
 import { Channel, ChannelEventType } from "hyperion-channel/src/Channel";
+import { ReactModule } from 'hyperion-react/src/IReact';
 import { SafeGetterSetter } from "hyperion-util/src/SafeGetterSetter";
 import * as Types from "hyperion-util/src/Types";
 import * as ALCustomEvent from "./ALCustomEvent";
@@ -17,6 +18,7 @@ import { initializePluginsStrictly, type ALChannelPluginInit } from './ALPlugin'
 import { ComponentNameValidator } from "./ALReactUtils";
 import * as ALSessionFlowID from "./ALSessionFlowID";
 import * as ALSurface from "./ALSurface";
+import { ALSurfaceChannel } from './ALSurfaceEventData';
 import * as ALSurfaceMutationPublisher from "./ALSurfaceMutationPublisher";
 import * as ALSurfaceProxy from "./ALSurfaceProxy";
 import * as ALSurfaceVisibilityPublisher from "./ALSurfaceVisibilityPublisher";
@@ -103,6 +105,27 @@ export function init(options: InitOptions): boolean {
   return true;
 }
 
+
+/**
+ * Initializes only the surface context and renderer for server rendering,
+ * without starting publishers or installing React interception. Use `init`
+ * instead in the browser; do not call both in the same runtime.
+ * Returns false if surfaces are already initialized.
+ */
+export function initSurfaces(
+  options: ALSurface.InitOptions & {
+    react: { ReactModule: Parameters<typeof ReactModule.set>[0] };
+  }
+): boolean {
+  if (ALSurfaceChannel.isSet()) {
+    return false;
+  }
+  if (!ReactModule.isSet()) {
+    ReactModule.set(options.react.ReactModule);
+  }
+  ALSurface.init(options);
+  return true;
+}
 
 /**
  * Gets the init options passed when initializing AutoLogging.

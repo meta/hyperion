@@ -6,12 +6,17 @@
 
 import { SessionPersistentData } from "hyperion-util/src/PersistentData";
 
-const _eventIndex = new SessionPersistentData<number>(
-  "alcei",
-  () => -1,
-  v => '' + v,
-  v => parseInt(v) || -1
-);
+let _eventIndex: SessionPersistentData<number> | undefined;
+
+function getEventIndex(): SessionPersistentData<number> {
+  // Constructing the store schedules a save; importing AutoLogging must not.
+  return (_eventIndex ??= new SessionPersistentData<number>(
+    "alcei",
+    () => -1,
+    v => '' + v,
+    v => parseInt(v) || -1
+  ));
+}
 
 /**
  * getEventIndex:
@@ -22,7 +27,8 @@ const _eventIndex = new SessionPersistentData<number>(
  * it must be consumed
  */
 export function getNextEventIndex(): number {
-  return _eventIndex.setValue(_eventIndex.getValue() + 1);
+  const index = getEventIndex();
+  return index.setValue(index.getValue() + 1);
 }
 
 /**
@@ -30,5 +36,5 @@ export function getNextEventIndex(): number {
  * Returns the event index without incrementing, this is useful for linking to AutoLogging events externally
  */
 export function getLastUsedEventIndex(): number {
-  return _eventIndex.getValue();
+  return getEventIndex().getValue();
 }

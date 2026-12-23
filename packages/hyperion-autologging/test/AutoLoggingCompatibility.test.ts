@@ -44,6 +44,9 @@ async function loadAutoLogging(
     __esModule: true,
     default: globalValue,
   }));
+  jest.doMock('hyperion-react/src/IReact', () => ({
+    ReactModule: { isSet: () => false, set: record('set-react-module') },
+  }));
   jest.doMock('hyperion-react/src/IReactComponent', () => ({
     init: record('react'),
   }));
