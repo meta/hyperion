@@ -169,6 +169,16 @@ export default defineConfig({
       // }
     }),
     {
+      name: 'preserve-web-surface-exports',
+      renderChunk(code, chunk) {
+        // Consumers import this chunk by name rather than through the root index.
+        if (chunk.fileName !== 'hyperionAutoLogging.js') {
+          return null;
+        }
+        return `${code}\nexport { ALSurfaceChannel, ALSurfaceData, ALSurfaceUtils, SURFACE_SEPARATOR, Surface, useALSurfaceContext } from 'hyperionAutoLoggingSurface';\n`;
+      },
+    },
+    {
       generateBundle: (options, bundle, isWrite) => {
         for (let bundleName in bundle) {
           const b = bundle[bundleName];

@@ -56,6 +56,7 @@ declare var window: Window & {
 // Lets make sure we are running on the main thread in the browser
 if (
   typeof window === 'object' &&
+  typeof window.document?.createElement === 'function' &&
   typeof window.location === 'object' &&
   typeof window.location.href === 'string'
 ) {
