@@ -91,4 +91,12 @@ describe("test AsyncCounter", () => {
     // Assert: The promise should resolve with the negative target value.
     await expect(promise).resolves.toBe(target);
   });
+
+  test('should resolve immediately when the initial target count is 0', async () => {
+    const counter = new AsyncCounter(0);
+    const timeoutPromise = new Promise((_, reject) => {
+      setTimeout(() => reject(new Error('Promise did not resolve for target 0')), 100);
+    });
+    await expect(Promise.race([counter.reachTarget(), timeoutPromise])).resolves.toBe(0);
+  });
 });
