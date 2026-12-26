@@ -12,6 +12,7 @@ export class AsyncCounter {
     this.promise = new Promise<number>(resolve => {
       this.resolve = resolve
     });
+    this.tryResolve();
   }
 
 
