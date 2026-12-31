@@ -191,6 +191,47 @@ describe("test FlowletManager", () => {
     expect(manager.stackSize()).toBe(0);
   });
 
+  test("popIf removes matching flowlets and updates top", () => {
+    const manager = new FlowletManager(Flowlet);
+    const f1 = manager.push(new Flowlet("f1"));
+    const f2 = manager.push(new Flowlet("f2"));
+    const f3 = manager.push(new Flowlet("f3"));
+
+    manager.popIf(flowlet => flowlet === f2);
+    expect(manager.stackSize()).toBe(2);
+    expect(manager.top()).toBe(f3);
+
+    manager.popIf(flowlet => flowlet === f3);
+    expect(manager.stackSize()).toBe(1);
+    expect(manager.top()).toBe(f1);
+
+    manager.popIf(() => true);
+    expect(manager.stackSize()).toBe(0);
+    expect(manager.top()).toBe(manager.root);
+  });
+
+  test("cleanup(false) removes only pending pops and preserves active flowlets", () => {
+    const manager = new FlowletManager(Flowlet);
+    const flowlets: Flowlet[] = [];
+    for (let i = 0; i < 12; i++) {
+      flowlets.push(manager.push(new Flowlet(`f${i}`)));
+    }
+
+    // Pop out-of-order so f1 and f5 are queued in _pendingPops
+    expect(manager.pop(flowlets[1])).toBe(flowlets[11]);
+    expect(manager.pop(flowlets[5])).toBe(flowlets[11]);
+    expect(manager.stackSize()).toBe(12);
+
+    manager.cleanup(false);
+    expect(manager.stackSize()).toBe(10);
+    expect(manager.top()).toBe(flowlets[11]);
+
+    // Subsequent cleanup(false) should be a no-op since _pendingPops was cleared
+    manager.cleanup(false);
+    expect(manager.stackSize()).toBe(10);
+    expect(manager.top()).toBe(flowlets[11]);
+  });
+
   test("mark function", () => {
     const manager = new FlowletManager(Flowlet);
 
