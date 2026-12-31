@@ -39,7 +39,13 @@ class Scheduler {
   private runner: TimedTrigger | null = null;
   private pending = new Set<PersistentData<any>>();
   public schedule: (data: PersistentData<any>) => void = data => {
-    // First call we decide what state to go in, then move to new states
+    if (typeof window === "object" && typeof window.addEventListener === 'function') {
+      // Navigation can be canceled. Flush the current batch without disabling
+      // future batching; pagehide also catches updates queued during teardown.
+      const flush = () => this.runner?.run();
+      window.addEventListener('beforeunload', flush);
+      window.addEventListener('pagehide', flush);
+    }
 
     const firstRun = (data: PersistentData<any>) => {
       assert(!this.runner, "Invalid state! First call should not have runner");
@@ -54,15 +60,6 @@ class Scheduler {
         },
         getFlags().optimizePersistentData ? OPTIMIZED_COOKIE_SAVE_INTERVAL : SESSION_DATA_SAVE_INTERVAL
       );
-      if (typeof window === "object" && typeof window.addEventListener === 'function') {
-        window.addEventListener('beforeunload', () => {
-          runner.run();
-          // disable scheduing permanently
-          this.schedule = (data: PersistentData<any>) => {
-            data.save();
-          }
-        });
-      }
       const nextRun = (data: PersistentData<any>) => {
         this.pending.add(data);
         if (getFlags().optimizePersistentData) {
