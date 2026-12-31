@@ -109,7 +109,7 @@ export class FlowletManager<T extends Flowlet = Flowlet> {
   * @param filter : function to select which flowlets to be popped
   */
   popIf(filter: (flowlet: T) => boolean) {
-    this._flowletStack = this._flowletStack.filter(filter);
+    this._flowletStack = this._flowletStack.filter(flowlet => !filter(flowlet));
     this.updateTop();
   }
 
