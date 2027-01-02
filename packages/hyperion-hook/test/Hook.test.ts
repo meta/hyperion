@@ -120,6 +120,35 @@ describe("test Hook", () => {
     expect(hook.hasCallback()).toBe(false);
   })
 
+  test("has one once callback", () => {
+    const hook = new Hook<(i: number) => boolean>();
+    const cb = hook.add(i => i > 10, true);
+    expect(hook.hasCallback(cb)).toBe(true);
+    hook.call(20);
+    expect(hook.hasCallback(cb)).toBe(false);
+  });
+
+  test("remove a once callback before it runs", () => {
+    const calls: number[] = [];
+    const hook = new Hook<(i: number) => void>();
+    const cb = hook.add(i => calls.push(i), true);
+    const removed = hook.remove(cb);
+    hook.call(20);
+    expect({ removed, calls }).toEqual({ removed: true, calls: [] });
+  });
+
+  test("remove a callback added both normally and once", () => {
+    const calls: string[] = [];
+    const hook = new Hook<() => void>();
+    const cb = hook.add(() => calls.push("removed"));
+    hook.add(cb, true);
+    hook.add(() => calls.push("kept"));
+    const removed = hook.remove(cb);
+    const found = hook.hasCallback(cb);
+    hook.call();
+    expect({ removed, found, calls }).toEqual({ removed: true, found: false, calls: ["kept"] });
+  });
+
   test("multiple once callbacks", () => {
     const result: any[] = [];
     const hook = new Hook<(i: number) => void>();

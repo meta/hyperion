@@ -8,6 +8,15 @@ type Extended<CallbackType> = CallbackType & {
   _original?: CallbackType,
 };
 
+// A once callback is stored as a wrapper that keeps the added function in _original.
+// Without the cb check, an undefined cb would match every callback that has no _original.
+function isSameCallback<CallbackType extends Function>(
+  callback: Extended<CallbackType>,
+  cb: CallbackType
+): boolean {
+  return callback === cb || (!!cb && callback._original === cb);
+}
+
 export class Hook<CallbackType extends Function> {
   private _callbacks?: CallbackType[];
   public call = <CallbackType>EmptyCallback;
@@ -26,7 +35,7 @@ export class Hook<CallbackType extends Function> {
   hasCallback(cb?: CallbackType): boolean {
     if (!this._callbacks) {
       return cb
-        ? this.getCallbackForComparison(this.call) === cb
+        ? isSameCallback(this.getCallbackForComparison(this.call), cb)
         : this.call !== EmptyCallback;
     } else {
       const callbacks = this._callbacks;
@@ -34,10 +43,7 @@ export class Hook<CallbackType extends Function> {
         callbacks.length > 0 &&
         (
           !cb ||
-          callbacks.some(func => {
-            const callback = this.getCallbackForComparison(func) as Extended<CallbackType>;
-            return callback === cb || callback._original === cb;
-          })
+          callbacks.some(func => isSameCallback(this.getCallbackForComparison(func), cb))
         )
       );
     }
@@ -77,7 +83,7 @@ export class Hook<CallbackType extends Function> {
   }
 
   public remove(cb: CallbackType): boolean {
-    return this.removeIf(f => f === cb);
+    return this.removeIf(f => isSameCallback(f, cb));
   }
 
   public removeIf(condition: (cb: CallbackType) => boolean): boolean {
